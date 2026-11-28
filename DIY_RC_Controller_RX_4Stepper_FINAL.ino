@@ -19,7 +19,10 @@ const byte thisSlaveAddress[5] = { 'F', 'M', '1', '4', 'c' };
 RF24 radio(CE_PIN, CSN_PIN);
 
 volatile bool newData = false;
-unsigned long lastReceiveTime = 0;
+unsigned long lastReceiveTime = 0;   // Zeitpunkt des letzten empfangenen Pakets (Failsafe)
+const unsigned long FAILSAFE_MS = 500;  // ohne Paket so lange -> Joystick auf Mitte
+bool linkLost = true;
+byte lastButton = 1;                 // für Flankenerkennung des Joystick-Buttons
 unsigned long currentTime = 0;
 
 // Max size of this struct is 32 bytes - NRF24L01 buffer limit
@@ -37,7 +40,7 @@ Data_Package cdata;  //Datebpackete zum Vergleich
 const int numReadings = 4;
 int readings[numReadings];  // the readings from the analog input
 int readIndex = 0;          // the index of the current reading
-int total = 0;              // the running total
+int total = 130 * numReadings;  // the running total (passend zu den Startwerten)
 int average = 0;
 
 
@@ -76,7 +79,6 @@ float xpos = 0;
 float ypos = 0;
 float zpos = 0;  //Poti Mittelstellung
 elapsedMillis printTime;
-elapsedMillis recieveTime;
 elapsedMillis checkTime;
 
 
@@ -91,7 +93,7 @@ void setup() {
 
 
   //num Readings mit Startwerten füllen
-  for (int i = 0; i == numReadings; i++) {
+  for (int i = 0; i < numReadings; i++) {
     readings[i] = 130;
   }
 
@@ -135,35 +137,48 @@ void loop() {
   }
   //showData();
   showStepperPos();
-  if(newData){
   resetStepperPos();
-  }
 }
 
 //==============
 
 void getData() {
-  if (recieveTime >= 200) {
-    recieveTime = 0;
+  // Alle wartenden Pakete lesen, nur das neueste zählt (TX sendet alle 20 ms)
+  bool gotPacket = false;
+  while (radio.available()) {
+    radio.read(&rdata, sizeof(Data_Package));  //Daten vom Sender werden in rdata eingelesen
+    gotPacket = true;
+  }
 
-    if (radio.available()) {
-      radio.read(&rdata, sizeof(Data_Package));  //Daten vom Sender werden in rdata eingelesen
-      rdata.pot1 = analogSmooth(rdata.pot1);
-    }
+  if (gotPacket) {
+    lastReceiveTime = millis();
+    linkLost = false;
+    rdata.pot1 = analogSmooth(rdata.pot1);  // einmal pro Loop glätten, nicht pro Paket
+
     if ((cdata.j1PotX == rdata.j1PotX) && (cdata.j1PotY == rdata.j1PotY) && (cdata.j1Button == rdata.j1Button) && (cdata.pot1 == rdata.pot1)) {
       newData = false;
       ZisActive = false;
       //CMDActive = false;
-
-      
     } else {
       newData = true;
       ZisActive = true;
-      
     }
-  } else {
-    //newData = false;
+  } else if (!linkLost && millis() - lastReceiveTime > FAILSAFE_MS) {
+    // Failsafe bei Signalverlust: Joystick auf Mitte, X/Y bleiben stehen
+    linkLost = true;
+    resetData();
+    newData = false;
+    ZisActive = false;
+    Serial.println("Failsafe: kein Signal");
   }
+}
+
+// Joystick in Ruhestellung; pot1 bleibt, damit Z nicht wegfährt
+void resetData() {
+  rdata.j1PotX = 127;
+  rdata.j1PotY = 127;
+  rdata.j1Button = 1;
+  lastButton = 1;
 }
 
 void checkData() {
@@ -176,10 +191,14 @@ void checkData() {
   }
 }
 void resetStepperPos() {
-  if (rdata.j1Button == 0) {
+  // Nur beim Drücken (Flanke 1 -> 0) umschalten. Bei 50 Paketen/s würde sonst
+  // CMDActive während des Haltens bei jedem Loop hin- und herspringen.
+  bool pressed = (lastButton == 1) && (rdata.j1Button == 0);
+  lastButton = rdata.j1Button;
+  if (pressed) {
     YStepper.setCurrentPosition(0);
     XStepper.setCurrentPosition(0);
-    ZStepper.setCurrentPosition(analogSmooth(rdata.pot1));
+    ZStepper.setCurrentPosition(rdata.pot1);  // pot1 ist bereits geglättet
     if (!CMDActive)
     {
         CMDActive = true;
@@ -339,6 +358,5 @@ byte analogSmooth(byte myPoti) {
   }
   average = total / numReadings;
   //Serial.println(average);
-  delay(4);
-  return average;
+  return average;  // kein delay() mehr: blockiert sonst die Schrittmotoren
 }
