@@ -87,8 +87,9 @@ void setup() {
   servo2.attach(5);  // D5 - CH2
   servo3.attach(6);  //D6 -  CH3
   servo4.attach(7);  //D7 -  CH4
-  esc5.attach(8, 1000, 1500);
-  esc6.attach(9, 1000, 1500);
+  // Vorher (8, 1000, 1500): alles ueber 1500 wurde abgeschnitten, halber Stickweg ohne Wirkung
+  esc5.attach(8, 1000, 2000);
+  esc6.attach(9, 1000, 2000);
   delay(100);
 
   //initial esc
@@ -101,6 +102,10 @@ void setup() {
   servo2.write(180);
   esc5.writeMicroseconds(2500);
   esc6.writeMicroseconds(2500);
+  delay(200);
+  // Mit Neutral enden, damit die Motoren beim Start nicht auf Vollgas stehen
+  esc5.writeMicroseconds(1500);
+  esc6.writeMicroseconds(1500);
   delay(200);
 }
 void loop() {
@@ -158,8 +163,9 @@ void loop() {
     servo1Value = map(rdata.j1PotY, 0, 255, 115, 65);  // Map the receiving value form 0 to 255 to 0 to 180(degrees), values used for controlling servos
     servo2Value = map(rdata.j2PotY, 0, 255, 115, 65);
     servo3Value = map(rdata.poti1, 0, 255, 0, 180);
-    esc5Value = map(rdata.j1PotX, 0, 255, 800, 2000);
-    esc6Value = map(rdata.j1PotX, 0, 255, 800, 2000);
+    // Begrenzt: symmetrisch um Neutral 1500
+    esc5Value = map(rdata.j1PotX, 0, 255, 1250, 1750);
+    esc6Value = map(rdata.j1PotX, 0, 255, 1250, 1750);
 
 
   } else {
@@ -167,8 +173,8 @@ void loop() {
     servo2Value = map(rdata.j2PotY, 0, 255, 150, 30);
     servo3Value = map(rdata.poti1, 0, 255, 0, 180);
     
-    esc5Value = map(rdata.j1PotX, 0, 255, 500, 2500);
-    esc6Value = map(rdata.j1PotX, 0, 255, 500, 2500);
+    esc5Value = map(rdata.j1PotX, 0, 255, 1000, 2000);  // passend zu attach(1000, 2000)
+    esc6Value = map(rdata.j1PotX, 0, 255, 1000, 2000);
   }
   //Controlling servos
 
@@ -209,6 +215,6 @@ void resetData() {
   servo2.write(0);
   servo3.write(0);
   servo4.write(0);
-  esc5.writeMicroseconds(1000);
-  esc6.writeMicroseconds(1000);
+  esc5.writeMicroseconds(1500);  // Neutral
+  esc6.writeMicroseconds(1500);
 }

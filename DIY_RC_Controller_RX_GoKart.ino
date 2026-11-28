@@ -154,14 +154,15 @@ void loop() {
     //servo1Value = map(rdata.j1PotY, 0, 255, 115, 65);  // Map the receiving value form 0 to 255 to 0 to 180(degrees), values used for controlling servos
     servo2Value = map(rdata.j2PotX, 0, 255, 30, 150);
     servo3Value = map(rdata.poti2, 0, 255, 40, 140);
-    esc1Value = map(rdata.j1PotY, 0, 330, 1000, 2000);
-    esc2Value = map(rdata.j1PotX, 0, 255, 2000, 800);
+    // Begrenzt: symmetrisch um Neutral 1500 (vorher 0..330 -> Mitte lag bei ~1385, Kart kroch rueckwaerts)
+    esc1Value = map(rdata.j1PotY, 0, 255, 1250, 1750);
+    esc2Value = map(rdata.j1PotX, 0, 255, 1750, 1250);
 
   } else {
     servo2Value = map(rdata.j2PotX, 0, 255, 0, 180);
     servo3Value = map(rdata.poti2, 0, 255, 20, 160);
     esc1Value = map(rdata.j1PotY, 0, 255, 1000, 2000);
-    esc2Value = map(rdata.j1PotX, 0, 255, 2500, 800);
+    esc2Value = map(rdata.j1PotX, 0, 255, 2000, 1000);  // vorher 2500..800, Mitte lag bei 1650
   }
   
   //Controlling servos
@@ -189,6 +190,6 @@ void resetData() {
   rdata.button4 = 1;
   servo2.write(90);
   servo3.write(90);
-  esc1.writeMicroseconds(1000);
-  esc2.writeMicroseconds(1000);
+  esc1.writeMicroseconds(1500);  // Neutral statt 1000 (= Vollgas rueckwaerts/Bremse)
+  esc2.writeMicroseconds(1500);
 }
