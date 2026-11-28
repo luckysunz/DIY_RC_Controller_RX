@@ -75,6 +75,14 @@ AccelStepper ZStepper(AccelStepper::DRIVER, ZstepPin, ZdirPin);
 //float mspeed;
 //int state;
 
+// Geschwindigkeitsfaktor für alle Stepper: 1.0 = Originaltempo, 1.0/3.0 = ein Drittel
+// (in derselben Zeit 0,33 statt 1 Schritt). Hier zentral anpassen.
+const float SPEED_FACTOR = 1.0 / 3.0;
+const float MAX_SPEED = 30.0 * SPEED_FACTOR;  // Schritte/s
+const float X_SPEED = 17.0 * SPEED_FACTOR;
+const float Y_SPEED = 20.0 * SPEED_FACTOR;
+const float Z_SPEED = 35.0 * SPEED_FACTOR;    // wird durch MAX_SPEED begrenzt
+
 float xpos = 0;
 float ypos = 0;
 float zpos = 0;  //Poti Mittelstellung
@@ -116,9 +124,9 @@ void setup() {
   radio.startListening();
   Serial.println("RX Listening");
 
-  XStepper.setMaxSpeed(30.0);
-  YStepper.setMaxSpeed(30.0);
-  ZStepper.setMaxSpeed(30.0);
+  XStepper.setMaxSpeed(MAX_SPEED);
+  YStepper.setMaxSpeed(MAX_SPEED);
+  ZStepper.setMaxSpeed(MAX_SPEED);
 
   delay(300);
   ZStepper.setCurrentPosition(0);
@@ -246,7 +254,7 @@ void zAnalogturn() {
     YisActive = false;
 
     ZStepper.moveTo(cdata.pot1);
-    ZStepper.setSpeed(35);
+    ZStepper.setSpeed(Z_SPEED);
     ZStepper.runSpeedToPosition();
     delayMicroseconds(5);
   }
@@ -255,7 +263,7 @@ void zAnalogturn() {
 void xDigitelturn() {
   if (XisActive) {
     XStepper.moveTo((XStepper.currentPosition() + 1));
-    XStepper.setSpeed(17);
+    XStepper.setSpeed(X_SPEED);
     delayMicroseconds(5);
     XStepper.runSpeedToPosition();
     if (XStepper.distanceToGo() == 0) {
@@ -267,7 +275,7 @@ void xDigitelturn() {
 void xDigitelturnRev() {
   if (XisActive) {
     XStepper.moveTo((XStepper.currentPosition() - 1));
-    XStepper.setSpeed(17);
+    XStepper.setSpeed(X_SPEED);
     XStepper.runSpeedToPosition();
     delayMicroseconds(5);
     if (XStepper.distanceToGo() == 0) {
@@ -280,7 +288,7 @@ void xDigitelturnRev() {
 void yDigitelturnDown() {
   if (YisActive) {
     YStepper.moveTo(YStepper.currentPosition() + 1);
-    YStepper.setSpeed(20);
+    YStepper.setSpeed(Y_SPEED);
     YStepper.runSpeedToPosition();
     delayMicroseconds(10);
     if (YStepper.distanceToGo() == 0) {
@@ -292,7 +300,7 @@ void yDigitelturnDown() {
 void yDigitelturnUp() {
   if (YisActive) {
     YStepper.moveTo((YStepper.currentPosition() - 1));
-    YStepper.setSpeed(20);
+    YStepper.setSpeed(Y_SPEED);
     YStepper.runSpeedToPosition();
     delayMicroseconds(10);
 
